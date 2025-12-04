@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🌱 Step-by-Step Fertilizer Calculator</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            max-width: 900px;
+            margin: 20px auto;
+            padding: 20px;
+            background-color: #f9f9f9;
+            color: #333;
+        }
+        h1 {
+            color: #2c3e50;
+            border-bottom: 2px solid #3498db;
+            padding-bottom: 5px;
+        }
+        .container {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        label {
+            display: block;
+            margin-top: 10px;
+            font-weight: bold;
+        }
+        input, select {
+            width: 100%;
+            padding: 8px;
+            margin-top: 5px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+        }
+        button {
+            background-color: #3498db;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            margin-top: 20px;
+            cursor: pointer;
+            border-radius: 4px;
+            font-size: 16px;
+        }
+        button:hover {
+            background-color: #2980b9;
+        }
+        .result {
+            margin-top: 20px;
+            padding: 15px;
+            background-color: #eaf7ff;
+            border-left: 4px solid #3498db;
+            border-radius: 4px;
+        }
+        .step {
+            background: #f8f9fa;
+            padding: 12px;
+            margin: 10px 0;
+            border-radius: 6px;
+            border-left: 3px solid #27ae60;
+        }
+        .note {
+            font-size: 0.9em;
+            color: #777;
+            margin-top: 20px;
+            line-height: 1.5;
+        }
+        .highlight {
+            font-weight: bold;
+            color: #d35400;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 15px 0;
+        }
+        th, td {
+            border: 1px solid #ddd;
+            padding: 8px;
+            text-align: left;
+        }
+        th {
+            background-color: #f2f2f2;
+        }
+
+        /* Footer styling */
+        .footer {
+            text-align: center;
+            margin-top: 30px;
+            padding-top: 15px;
+            color: #7f8c8d;
+            font-size: 0.9em;
+            border-top: 1px solid #eee;
+        }
+        .footer a {
+            color: #3498db;
+            text-decoration: none;
+        }
+        .footer a:hover {
+            text-decoration: underline;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🌱 Step-by-Step Fertilizer Calculator</h1>
+
+        <p>Enter your target nutrient application rate (kg per hectare) and available fertilizers. The calculator will follow agronomic best practices: start with the lowest nutrient requirement, then fill gaps with specialized fertilizers.</p>
+
+        <div>
+            <label for="targetN">Target Nitrogen (N) kg/ha:</label>
+            <input type="number" id="targetN" placeholder="e.g., 120" min="0" value="120">
+
+            <label for="targetP">Target Phosphorus (P) kg/ha:</label>
+            <input type="number" id="targetP" placeholder="e.g., 30" min="0" value="30">
+
+            <label for="targetK">Target Potassium (K) kg/ha:</label>
+            <input type="number" id="targetK" placeholder="e.g., 90" min="0" value="90">
+        </div>
+
+        <h2>Available Fertilizers</h2>
+        <div id="fertilizers">
+            <!-- Dynamically added -->
+        </div>
+
+        <button onclick="addFertilizer()">+ Add Another Fertilizer</button>
+        <button onclick="calculate()">Calculate Using Step-by-Step Method</button>
+
+        <div id="results" class="result" style="display:none;">
+            <h3>✅ Step-by-Step Results</h3>
+            <div id="resultSteps"></div>
+        </div>
+
+        <div class="note">
+            <strong>Note:</strong> This calculator follows the 5-step method from your guide:
+            <ol>
+                <li>Satisfy the lowest nutrient requirement first.</li>
+                <li>Use the fertilizer containing the most nutrients (balanced) for that step.</li>
+                <li>Calculate how much of other nutrients it also supplies.</li>
+                <li>Fill remaining deficits with single-nutrient fertilizers.</li>
+                <li>Assume 50kg bags unless otherwise specified.</li>
+            </ol>
+        </div>
+    </div>
+
+    <!-- Footer with creators -->
+    <div class="footer">
+        Made by <strong>Zeus Torrices Rhandy Failano</strong> and <strong>Gavril Ventura</strong>
+    </div>
+
+    <script>
+        let fertilizerCount = 0;
+
+        function addFertilizer() {
+            fertilizerCount++;
+            const div = document.createElement('div');
+            div.innerHTML = `
+                <h3>Fertilizer ${fertilizerCount}</h3>
+                <label>Name (optional):</label>
+                <input type="text" placeholder="e.g., 14-14-14" data-id="${fertilizerCount}" class="fertName">
+
+                <label>N %:</label>
+                <input type="number" min="0" max="100" placeholder="e.g., 14" data-id="${fertilizerCount}" class="fertN">
+
+                <label>P %:</label>
+                <input type="number" min="0" max="100" placeholder="e.g., 14" data-id="${fertilizerCount}" class="fertP">
+
+                <label>K %:</label>
+                <input type="number" min="0" max="100" placeholder="e.g., 14" data-id="${fertilizerCount}" class="fertK">
+
+                <label>Bag Weight (kg) [Optional]:</label>
+                <input type="number" min="0" placeholder="e.g., 50" data-id="${fertilizerCount}" class="fertWeight">
+            `;
+            document.getElementById('fertilizers').appendChild(div);
+        }
+
+        function calculate() {
+            const targetN = parseFloat(document.getElementById('targetN').value) || 0;
+            const targetP = parseFloat(document.getElementById('targetP').value) || 0;
+            const targetK = parseFloat(document.getElementById('targetK').value) || 0;
+
+            const fertilizers = [];
+            const fertDivs = document.querySelectorAll('#fertilizers > div');
+
+            fertDivs.forEach(div => {
+                const name = div.querySelector('.fertName').value || `Fertilizer ${div.querySelector('.fertN').dataset.id}`;
+                const n = parseFloat(div.querySelector('.fertN').value) || 0;
+                const p = parseFloat(div.querySelector('.fertP').value) || 0;
+                const k = parseFloat(div.querySelector('.fertK').value) || 0;
+                const weight = parseFloat(div.querySelector('.fertWeight').value) || 50;
+
+                if (n + p + k > 0) {
+                    fertilizers.push({ name, n, p, k, weight });
+                }
+            });
+
+            if (fertilizers.length === 0) {
+                alert("Please add at least one fertilizer.");
+                return;
+            }
+
+            const nutrients = [
+                { name: 'N', value: targetN },
+                { name: 'P', value: targetP },
+                { name: 'K', value: targetK }
+            ];
+            nutrients.sort((a, b) => a.value - b.value);
+            const lowestNutrient = nutrients[0];
+            const lowestValue = lowestNutrient.value;
+
+            let bestCompoundFert = null;
+            let maxSum = 0;
+            fertilizers.forEach(f => {
+                const sum = f.n + f.p + f.k;
+                if (sum > maxSum && f[lowestNutrient.name.toLowerCase()] > 0) {
+                    maxSum = sum;
+                    bestCompoundFert = f;
+                }
+            });
+
+            if (!bestCompoundFert) {
+                alert(`No fertilizer contains ${lowestNutrient.name}. Please add one.`);
+                return;
+            }
+
+            const kgNeededForLowest = lowestValue / (bestCompoundFert[lowestNutrient.name.toLowerCase()] / 100);
+            const bagsForLowest = kgNeededForLowest / bestCompoundFert.weight;
+            const providedN = kgNeededForLowest * (bestCompoundFert.n / 100);
+            const providedP = kgNeededForLowest * (bestCompoundFert.p / 100);
+            const providedK = kgNeededForLowest * (bestCompoundFert.k / 100);
+
+            const remainingN = Math.max(0, targetN - providedN);
+            const remainingP = Math.max(0, targetP - providedP);
+            const remainingK = Math.max(0, targetK - providedK);
+
+            const deficitResults = [];
+
+            // Helper to find best fert for a nutrient
+            const findBestFert = (nutrientKey) => {
+                let best = null;
+                let maxPerc = 0;
+                fertilizers.forEach(f => {
+                    if (f[nutrientKey] > maxPerc && f[nutrientKey] > 0) {
+                        maxPerc = f[nutrientKey];
+                        best = f;
+                    }
+                });
+                return best;
+            };
+
+            // N
+            if (remainingN > 0) {
+                const f = findBestFert('n');
+                if (f) {
+                    const kg = remainingN / (f.n / 100);
+                    deficitResults.push({ nutrient: 'N', fertilizer: f.name, kgNeeded: kg.toFixed(2), bags: (kg / f.weight).toFixed(2) });
+                }
+            }
+
+            // P
+            if (remainingP > 0) {
+                const f = findBestFert('p');
+                if (f) {
+                    const kg = remainingP / (f.p / 100);
+                    deficitResults.push({ nutrient: 'P', fertilizer: f.name, kgNeeded: kg.toFixed(2), bags: (kg / f.weight).toFixed(2) });
+                }
+            }
+
+            // K
+            if (remainingK > 0) {
+                const f = findBestFert('k');
+                if (f) {
+                    const kg = remainingK / (f.k / 100);
+                    deficitResults.push({ nutrient: 'K', fertilizer: f.name, kgNeeded: kg.toFixed(2), bags: (kg / f.weight).toFixed(2) });
+                }
+            }
+
+            // Display results
+            const resultSteps = document.getElementById('resultSteps');
+            resultSteps.innerHTML = '';
+
+            const steps = [
+                `<strong>Step 1:</strong> Lowest nutrient requirement is <span class="highlight">${lowestNutrient.name} = ${lowestValue} kg/ha</span>.`,
+                `<strong>Step 2:</strong> Best compound fertilizer for ${lowestNutrient.name} is <span class="highlight">${bestCompoundFert.name} (${bestCompoundFert.n}-${bestCompoundFert.p}-${bestCompoundFert.k})</span>.`,
+                `<strong>Step 3:</strong> To supply ${lowestValue} kg ${lowestNutrient.name}, need:<br>
+                &nbsp;&nbsp;→ <span class="highlight">${kgNeededForLowest.toFixed(2)} kg</span> of ${bestCompoundFert.name}<br>
+                &nbsp;&nbsp;→ <span class="highlight">${bagsForLowest.toFixed(2)} bags</span> (assuming ${bestCompoundFert.weight}kg/bag)<br>
+                This also supplies:<br>
+                &nbsp;&nbsp;→ ${providedN.toFixed(2)} kg N<br>
+                &nbsp;&nbsp;→ ${providedP.toFixed(2)} kg P<br>
+                &nbsp;&nbsp;→ ${providedK.toFixed(2)} kg K`,
+                `<strong>Step 4:</strong> Remaining deficits:<br>
+                &nbsp;&nbsp;→ N: ${remainingN.toFixed(2)} kg<br>
+                &nbsp;&nbsp;→ P: ${remainingP.toFixed(2)} kg<br>
+                &nbsp;&nbsp;→ K: ${remainingK.toFixed(2)} kg`,
+                `<strong>Step 5:</strong> Fill deficits with single-nutrient fertilizers:` +
+                    deficitResults.map(r => `<br>&nbsp;&nbsp;→ <span class="highlight">${r.bags} bags</span> of ${r.fertilizer} to supply ${r.kgNeeded} kg ${r.nutrient}`).join('')
+            ];
+
+            steps.forEach(content => {
+                const stepDiv = document.createElement('div');
+                stepDiv.className = 'step';
+                stepDiv.innerHTML = content;
+                resultSteps.appendChild(stepDiv);
+            });
+
+            // Summary table
+            const table = document.createElement('table');
+            table.innerHTML = `
+                <tr><th>Fertilizer</th><th>Bags Needed</th><th>Supplies</th></tr>
+                <tr><td>${bestCompoundFert.name}</td><td>${bagsForLowest.toFixed(2)}</td><td>${providedN.toFixed(2)}kg N, ${providedP.toFixed(2)}kg P, ${providedK.toFixed(2)}kg K</td></tr>
+                ${deficitResults.map(r => `<tr><td>${r.fertilizer}</td><td>${r.bags}</td><td>${r.kgNeeded}kg ${r.nutrient}</td></tr>`).join('')}
+            `;
+            resultSteps.appendChild(table);
+
+            document.getElementById('results').style.display = 'block';
+        }
+
+        // Initialize with one compound fertilizer (e.g., 14-14-14)
+        addFertilizer();
+        // Optional: Pre-fill first fertilizer as 14-14-14
+        const firstInputs = document.querySelectorAll('#fertilizers div:first-child input');
+        if (firstInputs.length >= 5) {
+            firstInputs[0].value = '14-14-14';
+            firstInputs[1].value = '14';
+            firstInputs[2].value = '14';
+            firstInputs[3].value = '14';
+            firstInputs[4].value = '50';
+        }
+    </script>
+</body>
+</html>
